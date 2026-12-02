@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heart Reflection Questionnaire</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--text:#1d1d1b;--muted:#6b6a64;--line:#dcdad2;--accent:#2f5d50;--accent-text:#fff;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#171816;--card:#222421;--text:#ecebe6;--muted:#9a998f;--line:#3a3c37;--accent:#7fb8a4;--accent-text:#10201a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.7rem;margin:0 0 4px}
+h2{font-size:1.15rem;margin:30px 0 12px;color:var(--accent)}
+.sub{color:var(--muted);margin:0 0 24px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.q h3{margin:0 0 10px;font-size:1rem}
+.req{color:#c0392b}
+label.opt{display:flex;gap:10px;align-items:center;padding:8px 6px;border-radius:8px;cursor:pointer}
+label.opt:hover{background:var(--bg)}
+input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+textarea{min-height:90px;resize:vertical}
+button{background:var(--accent);color:var(--accent-text);border:0;border-radius:10px;padding:12px 22px;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.err{color:#c0392b;margin:10px 0}
+.ok{text-align:center;padding:40px 16px}
+.hp{position:absolute;left:-9999px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <section id="surveyView">
+    <h1>Heart Reflection Questionnaire</h1>
+    <p class="sub">Take your time and answer honestly. Questions marked <span class="req">*</span> are required; the explanation boxes are optional.</p>
+    <div id="questions"></div>
+    <input class="hp" id="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="err" id="error" role="alert"></div>
+    <button id="submit">Submit</button>
+  </section>
+  <section id="doneView" class="ok" hidden>
+    <h1>Thank you!</h1>
+    <p class="sub">Your answers have been submitted.</p>
+  </section>
+</main>
+
+<script>
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbwNqp8Ogqgv12huQvZnYLMEfcI9fgEbexpGXJ-PvjicO2tRxC0Gv7OKSwg6ayr4PH1v/exec";
+
+// ============ QUESTIONS ============
+// {n:"1.1", type:"radio"|"checkbox"|"text"|"long", text, options, required}
+const R = (n,text,options)=>({n,type:"radio",text,options,required:true});
+const MORE = part => ({n:"",type:"long",text:"Anything else you’d like to explain (Part "+part+")"});
+
+const SECTIONS = [
+ {title:"Part 1 – Your feelings", qs:[
+  {n:"1.1",type:"checkbox",text:"When you think about each of the three men, what do you feel? (select all that apply)",options:["Romantic feelings","Emotional attachment","Friendship and care","Confusion","Nothing romantic"],required:true},
+  R("1.2","Do you ever find yourself missing any of them?",["Yes, one particular person","Yes, more than one","Only when they contact me","Rarely or never"]),
+  R("1.3","Whose presence makes you feel most comfortable being yourself?",["First man","Second man","Third man","None","I cannot distinguish"]),
+  R("1.4","Do you feel excited about the possibility of a future with any of them?",["Yes, with one","Yes, with more than one","I like the thought but feel uncertain","No"]),
+  R("1.5","If you had to describe your feelings towards all three, what would you say?",["I love one","I am attracted to more than one","I care about them but don’t love them","I am emotionally confused","I don’t want any relationship"]),
+  MORE(1)]},
+ {title:"Part 2 – Love, memories and responsibility", qs:[
+  R("2.1","Does the fact that someone loved you first or for a long time influence your feelings?",["Yes, significantly","A little","No","I’m unsure"]),
+  R("2.2","Do you feel responsible for someone’s happiness because of their love for you?",["Yes","Sometimes","No"]),
+  R("2.3","Are you holding onto someone because of your shared memories rather than present feelings?",["Yes","Possibly","No","I don’t know"]),
+  R("2.4","If you met each of them today for the first time, would your feelings be different?",["Yes","No","Possibly","I cannot say"]),
+  R("2.5","Have you ever confused someone’s attention and care with romantic love?",["Yes","Possibly","No","I’m unsure"]),
+  MORE(2)]},
+ {title:"Part 3 – Attraction and being yourself", qs:[
+  R("3.1","What makes you feel romantically attracted to someone?",["Personality","Emotional connection","Physical attraction","Understanding and maturity","A combination"]),
+  R("3.2","With whom can you communicate openly without pretending?",["First man","Second man","Third man","None","I haven’t discovered that"]),
+  R("3.3","Who understands your boundaries and respects your individuality?",["First man","Second man","Third man","All equally","None"]),
+  R("3.4","With whom do you feel you can resolve disagreements peacefully?",["First man","Second man","Third man","None","I don’t know"]),
+  R("3.5","Do you feel you can be completely yourself around any of them?",["Yes, one","Yes, more than one","No","Not sure"]),
+  MORE(3)]},
+ {title:"Part 4 – Trust and security", qs:[
+  R("4.1","What is most important for you to feel secure in a relationship?",["Trust","Respect","Honest communication","Consistency","All of these"]),
+  R("4.2","Have any of the three made you feel pressured or emotionally uncomfortable?",["First man","Second man","Third man","More than one","None"]),
+  R("4.3","Can you comfortably say no to each of them?",["Yes, all three","Only some of them","No","I am unsure"]),
+  R("4.4","Do you believe their actions match their promises?",["Yes, all","Only some","None","I need more time"]),
+  R("4.5","What would make you lose trust in a partner?",["Dishonesty","Anger and disrespect","Controlling behaviour","Lack of commitment","Other"]),
+  MORE(4)]},
+ {title:"Part 5 – Marriage", qs:[
+  R("5.1","Do you genuinely want to get married?",["Yes","Not right now","Maybe in the future","No"]),
+  R("5.2","What matters most in choosing a husband?",["Character","Emotional compatibility","Family and values","Financial and practical stability","All of these"]),
+  R("5.3","How important is your husband’s ability to understand your emotions?",["Essential","Very important","Somewhat important","Not a priority"]),
+  R("5.4","Would you choose someone you love but are incompatible with?",["Yes","No","Depends on the incompatibility","I don’t know"]),
+  R("5.5","What kind of marriage do you imagine?",["Peaceful companionship","Romantic partnership","Traditional family life","Equal partnership with shared responsibilities","A combination"]),
+  MORE(5)]},
+ {title:"Part 6 – The man you may marry", qs:[
+  R("6.1","Does he respect your decisions even when they disappoint him?",["Always","Usually","Sometimes","Rarely","I don’t know"]),
+  R("6.2","Can you trust him with your vulnerabilities?",["Completely","Mostly","Partially","No","I don’t know"]),
+  R("6.3","Does he take responsibility when he makes mistakes?",["Yes","Sometimes","No","I don’t know"]),
+  R("6.4","Do your long-term values and expectations align?",["Yes","Partially","No","I don’t know"]),
+  R("6.5","Would you genuinely want to spend ordinary everyday life with him, not just romantic moments?",["Yes","Possibly","No","I don’t know"]),
+  MORE(6)]},
+ {title:"Part 7 – Pressure and readiness", qs:[
+  R("7.1","If none of these men were pursuing you, what would you choose?",["Find a partner","Remain single for now","Focus on myself","I don’t know"]),
+  R("7.2","Are you considering someone because you fear hurting him?",["Yes","Possibly","No"]),
+  R("7.3","Do you feel pressured to make a decision quickly?",["Yes","A little","No"]),
+  R("7.4","If you could take your time without anyone waiting for an answer, what would you do?",["Explore my feelings","Choose someone I already love","Remain single","I don’t know"]),
+  R("7.5","Do you believe you are emotionally ready for a committed relationship?",["Yes","Maybe","No","I need time"]),
+  MORE(7)]},
+ {title:"Part 8 – Your heart’s answer", qs:[
+  R("8.1","If you could choose freely today, without guilt, pressure or fear, what would you choose?",["First man","Second man","Third man","Someone else","Nobody for now","I genuinely don’t know"]),
+  R("8.2","Is there anyone whose absence from your future would genuinely make you sad because you want that person beside you?",["Yes, one person","More than one","No one","I don’t know"]),
+  R("8.3","Do you want someone because you love him, or because he loves you?",["Because I love him","Both","Because he loves me","I cannot distinguish"]),
+  R("8.4","What is the biggest reason you cannot make a decision?",["My feelings are unclear","I don’t feel attracted to anyone","I fear making a mistake","I fear hurting someone","I am not ready for marriage","Something else"]),
+  {n:"8.5",type:"long",text:"What would your heart say if nobody could judge your answer?"},
+  MORE(8)]},
+ {title:"Part 9 – In your own words", qs:[
+  {n:"9.1",type:"long",text:"Tell about the first man in your own words: how do you feel about him?"},
+  {n:"9.2",type:"long",text:"Tell about the second man in your own words: how do you feel about him?"},
+  {n:"9.3",type:"long",text:"Tell about the third man in your own words: how do you feel about him?"}]}
+];
+// ===================================
+
+const $ = id => document.getElementById(id);
+const ALL = SECTIONS.flatMap(s=>s.qs);
+const keyOf = q => (q.n ? q.n+" " : "")+q.text;
+const answers = new Map();
+
+SECTIONS.forEach(s=>{
+  const h2=document.createElement("h2"); h2.textContent=s.title; $("questions").appendChild(h2);
+  s.qs.forEach(q=>{
+    const box=document.createElement("div"); box.className="q";
+    const h=document.createElement("h3");
+    h.textContent=(q.n?q.n+" ":"")+q.text+" ";
+    if(q.required){const r=document.createElement("span");r.className="req";r.textContent="*";h.appendChild(r)}
+    box.appendChild(h);
+    if(q.type==="radio"||q.type==="checkbox"){
+      const name="q"+keyOf(q);
+      q.options.forEach(o=>{
+        const l=document.createElement("label"); l.className="opt";
+        const inp=document.createElement("input"); inp.type=q.type; inp.name=name; inp.value=o;
+        inp.addEventListener("change",()=>{
+          answers.set(q, q.type==="radio" ? o : [...box.querySelectorAll("input:checked")].map(x=>x.value).join(", "));
+        });
+        const t=document.createElement("span"); t.textContent=o;
+        l.append(inp,t); box.appendChild(l);
+      });
+    } else {
+      const inp=q.type==="long"?document.createElement("textarea"):Object.assign(document.createElement("input"),{type:"text"});
+      inp.addEventListener("input",()=>answers.set(q,inp.value.trim()));
+      box.appendChild(inp);
+    }
+    q.el=box;
+    $("questions").appendChild(box);
+  });
+});
+
+$("submit").addEventListener("click", async ()=>{
+  $("error").textContent="";
+  const m=ALL.find(q=>q.required && !answers.get(q));
+  if(m){ $("error").textContent="Please answer question "+m.n; m.el.scrollIntoView({behavior:"smooth",block:"center"}); return; }
+  if($("website").value) return;
+  $("submit").disabled=true;
+  const data={};
+  ALL.forEach(q=>{data[keyOf(q)]=answers.get(q)||""});
+  try{
+    await fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});
+    $("surveyView").hidden=true; $("doneView").hidden=false; window.scrollTo(0,0);
+  }catch(e){
+    $("error").textContent="Could not submit. Please check your connection and try again.";
+    $("submit").disabled=false;
+  }
+});
+</script>
+</body>
+</html>
